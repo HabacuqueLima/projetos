@@ -14,6 +14,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF
 h1{font-size:clamp(2.6rem,11vw,5rem);line-height:1;letter-spacing:-.04em;margin:0 0 8px;font-weight:800}
 p{margin:0;color:var(--soft)}
 input{width:100%;max-width:420px;margin:24px 0;padding:12px 16px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px}
+h2{font-size:1.6rem;letter-spacing:-.02em;line-height:1.1;margin:36px 0 14px}
+section:first-child h2{margin-top:8px}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
 li a{display:flex;flex-direction:column;height:100%;background:var(--card);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s}
 li a:hover{transform:translateY(-3px)}
@@ -29,7 +31,7 @@ svg,img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
 <h1>Projetos</h1>
 <p id="info" role="status">Carregando…</p>
 <input id="busca" type="search" placeholder="Buscar projeto" aria-label="Buscar projeto">
-<ul id="lista"></ul>
+<div id="lista"></div>
 </main>
 <script>
 const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
@@ -65,18 +67,23 @@ function capa(l) {
 function mostra() {
   const b = limpa($("busca").value.trim()), v = links.filter(l => limpa(l.nome).includes(b));
   $("info").textContent = b ? (v.length ? `${v.length} de ${links.length} projetos` : "Nenhum projeto com esse nome")
-    : `${links.length} projetos, do mais novo ao mais antigo`;
-  $("lista").replaceChildren(...v.map(l => {
+    : `${links.length} projetos`;
+  const cartao = l => {
     const li = document.createElement("li"), a = document.createElement("a");
     a.href = l.url;
     const n = document.createElement("span"), o = document.createElement("span");
     n.className = "nome"; n.textContent = l.nome; o.className = "onde"; o.textContent = onde(l.url);
     a.append(capa(l), n, o); li.append(a); return li;
+  };
+  // Temas e projetos aparecem na ordem do links.json; os novos entram no topo do seu tema.
+  $("lista").replaceChildren(...[...new Set(v.map(l => l.tema))].map(t => {
+    const s = document.createElement("section"), h = document.createElement("h2"), ul = document.createElement("ul");
+    h.textContent = t; ul.append(...v.filter(l => l.tema === t).map(cartao)); s.append(h, ul); return s;
   }));
 }
 $("busca").addEventListener("input", mostra);
 fetch("links.json", {cache: "no-cache"}).then(r => { if (!r.ok) throw 0; return r.json(); })
-  .then(d => { links = d.reverse(); mostra(); })
+  .then(d => { links = d; mostra(); })
   .catch(() => { $("info").textContent = "Não foi possível carregar a lista. Recarregue a página."; });
 </script>
 </body>
