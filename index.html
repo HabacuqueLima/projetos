@@ -18,7 +18,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-column
 li a{display:flex;flex-direction:column;height:100%;background:var(--card);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s}
 li a:hover{transform:translateY(-3px)}
 a:focus-visible,input:focus-visible{outline:3px solid #3f7cff;outline-offset:2px}
-svg{display:block;width:100%;aspect-ratio:4/3}
+svg,img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
 .nome{padding:12px 12px 2px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
 .onde{padding:0 12px 12px;font-size:.85rem;color:var(--soft)}
 @media (prefers-reduced-motion:reduce){li a{transition:none}}
@@ -54,6 +54,14 @@ function desenho(nome) {
   }
   return svg;
 }
+// Usa a imagem do projeto; sem imagem, usa o desenho.
+function capa(l) {
+  if (!l.capa) return desenho(l.nome);
+  const i = new Image(640, 480);
+  i.loading = "lazy"; i.alt = ""; i.src = l.capa;
+  i.onerror = () => i.replaceWith(desenho(l.nome));
+  return i;
+}
 function mostra() {
   const b = limpa($("busca").value.trim()), v = links.filter(l => limpa(l.nome).includes(b));
   $("info").textContent = b ? (v.length ? `${v.length} de ${links.length} projetos` : "Nenhum projeto com esse nome")
@@ -63,7 +71,7 @@ function mostra() {
     a.href = l.url;
     const n = document.createElement("span"), o = document.createElement("span");
     n.className = "nome"; n.textContent = l.nome; o.className = "onde"; o.textContent = onde(l.url);
-    a.append(desenho(l.nome), n, o); li.append(a); return li;
+    a.append(capa(l), n, o); li.append(a); return li;
   }));
 }
 $("busca").addEventListener("input", mostra);
