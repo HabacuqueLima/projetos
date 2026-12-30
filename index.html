@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projetos · Habacuque Lima</title>
+<meta name="description" content="Projetos de Habacuque Lima">
+<style>
+:root{color-scheme:light dark;--bg:#e9edf2;--card:#fff;--ink:#151a2d;--soft:#566079;--line:#c6cedb}
+@media (prefers-color-scheme:dark){:root{--bg:#11152a;--card:#1b2140;--ink:#f0f3fb;--soft:#a5afca;--line:#343d63}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1080px;margin:auto;padding:40px 16px 64px}
+h1{font-size:clamp(2.6rem,11vw,5rem);line-height:1;letter-spacing:-.04em;margin:0 0 8px;font-weight:800}
+p{margin:0;color:var(--soft)}
+input{width:100%;max-width:420px;margin:24px 0;padding:12px 16px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
+li a{display:flex;flex-direction:column;height:100%;background:var(--card);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s}
+li a:hover{transform:translateY(-3px)}
+a:focus-visible,input:focus-visible{outline:3px solid #3f7cff;outline-offset:2px}
+svg{display:block;width:100%;aspect-ratio:4/3}
+.nome{padding:12px 12px 2px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.onde{padding:0 12px 12px;font-size:.85rem;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){li a{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>Projetos</h1>
+<p id="info" role="status">Carregando…</p>
+<input id="busca" type="search" placeholder="Buscar projeto" aria-label="Buscar projeto">
+<ul id="lista"></ul>
+</main>
+<script>
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const limpa = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const onde = u => u.includes(".pages.dev") ? "Cloudflare" : u.includes("github") ? "GitHub" : new URL(u).hostname;
+let links = [];
+// Desenho em pixels gerado a partir do nome: cada projeto tem sempre o mesmo.
+function desenho(nome) {
+  let h = 2166136261;
+  for (const c of nome) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
+  for (let i = 0; i < 5; i++) rnd();
+  const cor = Math.floor(rnd() * 360), svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 12 9"); svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("shape-rendering", "crispEdges");
+  const q = (x, y, w, a, f) => { const r = document.createElementNS(NS, "rect");
+    for (const [k, v] of Object.entries({x, y, width: w, height: a, fill: f})) r.setAttribute(k, v); svg.append(r); };
+  q(0, 0, 12, 9, `hsl(${cor} 65% 42%)`);
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 4; x++) if (rnd() > .48) {
+    const f = rnd() > .75 ? `hsl(${(cor + 150) % 360} 85% 72%)` : `hsl(${cor} 80% 88%)`;
+    q(2 + x, 1 + y, 1, 1, f); q(9 - x, 1 + y, 1, 1, f);
+  }
+  return svg;
+}
+function mostra() {
+  const b = limpa($("busca").value.trim()), v = links.filter(l => limpa(l.nome).includes(b));
+  $("info").textContent = b ? (v.length ? `${v.length} de ${links.length} projetos` : "Nenhum projeto com esse nome")
+    : `${links.length} projetos, do mais novo ao mais antigo`;
+  $("lista").replaceChildren(...v.map(l => {
+    const li = document.createElement("li"), a = document.createElement("a");
+    a.href = l.url;
+    const n = document.createElement("span"), o = document.createElement("span");
+    n.className = "nome"; n.textContent = l.nome; o.className = "onde"; o.textContent = onde(l.url);
+    a.append(desenho(l.nome), n, o); li.append(a); return li;
+  }));
+}
+$("busca").addEventListener("input", mostra);
+fetch("links.json", {cache: "no-cache"}).then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(d => { links = d.reverse(); mostra(); })
+  .catch(() => { $("info").textContent = "Não foi possível carregar a lista. Recarregue a página."; });
+</script>
+</body>
+</html>
